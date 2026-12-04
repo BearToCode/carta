@@ -4,6 +4,7 @@ interface HistoryState {
 	timestamp: Date;
 	value: string;
 	cursor: number;
+	preventCoalesce: boolean;
 }
 
 export interface TextAreaHistoryOptions {
@@ -69,17 +70,26 @@ export class TextAreaHistory {
 	 * @param value The value to save.
 	 * @param cursor Cursor position.
 	 */
-	public saveState(value: string, cursor: number) {
-		const latest = this.states.at(-1);
-		if (latest?.value === value) return;
+	public saveState(value: string, cursor: number, force = false) {
+		const current = this.states.at(this.currentIndex);
+		if (current?.value === value) {
+			if (force) current.preventCoalesce = true;
+			return;
+		}
 
 		if (this.currentIndex < -1) {
 			// Remove history
 			this.states = this.states.slice(0, this.currentIndex + 1);
 		}
+		const latest = this.states.at(-1);
 		this.currentIndex = -1;
 
-		if (latest && Date.now() - latest.timestamp.getTime() <= (this.options.minInterval ?? 300)) {
+		if (
+			!force &&
+			latest &&
+			!latest.preventCoalesce &&
+			Date.now() - latest.timestamp.getTime() <= (this.options.minInterval ?? 300)
+		) {
 			this.states.pop();
 		}
 
@@ -88,7 +98,8 @@ export class TextAreaHistory {
 		this.states.push({
 			timestamp: new Date(),
 			cursor,
-			value
+			value,
+			preventCoalesce: force
 		});
 
 		// every char is 2 bytes
