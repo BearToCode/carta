@@ -64,6 +64,24 @@
 		}
 	}, 100);
 
+	function runIconAction(icon: (typeof carta.icons)[number]) {
+		const input = carta.input;
+		if (!input) return;
+
+		const previousValue = input.textarea.value;
+		const previousCursor = input.textarea.selectionStart;
+		icon.action(input);
+
+		const nextValue = input.textarea.value;
+		if (nextValue !== previousValue) {
+			input.history.saveState(previousValue, previousCursor, true);
+			input.history.saveState(nextValue, input.textarea.selectionStart, true);
+		}
+
+		input.update();
+		input.textarea.focus();
+	}
+
 	function onClick(event: MouseEvent) {
 		const target = event.target as HTMLElement;
 		if (menu && !menu.contains(target)) {
@@ -115,9 +133,7 @@
 					onclick={(e) => {
 						e.stopPropagation();
 						e.preventDefault();
-						carta.input && icon.action(carta.input);
-						carta.input?.update();
-						carta.input?.textarea.focus();
+						runIconAction(icon);
 					}}
 					onkeydown={handleArrowKeysNavigation}
 				>
@@ -156,9 +172,7 @@
 				onclick={(e) => {
 					e.stopPropagation();
 					e.preventDefault();
-					carta.input && icon.action(carta.input);
-					carta.input?.update();
-					carta.input?.textarea.focus();
+					runIconAction(icon);
 					showMenu = false;
 				}}
 				onkeydown={handleArrowKeysNavigation}
