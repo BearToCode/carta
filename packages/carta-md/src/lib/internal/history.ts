@@ -4,6 +4,9 @@ interface HistoryState {
 	timestamp: Date;
 	value: string;
 	cursor: number;
+	/**
+	 * Prevent this state from being overwritten by successive saves.
+	 */
 	preventCoalesce: boolean;
 }
 
@@ -69,8 +72,13 @@ export class TextAreaHistory {
 	 * Save a value into history.
 	 * @param value The value to save.
 	 * @param cursor Cursor position.
+	 * @param options.force Force a new state onto memory, and ensure it is not overwritten.
 	 */
-	public saveState(value: string, cursor: number, force = false) {
+	public saveState(
+		value: string,
+		cursor: number,
+		{ force }: { force: boolean } = { force: false }
+	) {
 		const current = this.states.at(this.currentIndex);
 		if (current?.value === value) {
 			if (force) current.preventCoalesce = true;
@@ -90,6 +98,8 @@ export class TextAreaHistory {
 			!latest.preventCoalesce &&
 			Date.now() - latest.timestamp.getTime() <= (this.options.minInterval ?? 300)
 		) {
+			// The latest state is too recent: remove it and keep only
+			// the new one.
 			this.states.pop();
 		}
 
