@@ -74,8 +74,8 @@
 
 		const nextValue = input.textarea.value;
 		if (nextValue !== previousValue) {
-			input.history.saveState(previousValue, previousCursor, true);
-			input.history.saveState(nextValue, input.textarea.selectionStart, true);
+			input.history.saveState(previousValue, previousCursor, { force: true });
+			input.history.saveState(nextValue, input.textarea.selectionStart, { force: true });
 		}
 
 		input.update();
