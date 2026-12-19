@@ -197,15 +197,8 @@ export class InputEnhancer {
 
 	private handleNewLine(e: KeyboardEvent) {
 		const cursor = this.textarea.selectionStart;
-		// Get all the line
-		let lineStartingIndex;
-		for (
-			lineStartingIndex = cursor;
-			lineStartingIndex > 0 && this.textarea.value.at(lineStartingIndex - 1) !== '\n';
-			lineStartingIndex--
-		);
-
-		const line = this.textarea.value.slice(lineStartingIndex, cursor);
+		const currentLine = this.getLine(cursor);
+		const line = currentLine.value.slice(0, cursor - currentLine.start);
 		for (const prefix of this.settings.prefixes) {
 			const match = prefix.match(line);
 			if (match) {
@@ -213,13 +206,11 @@ export class InputEnhancer {
 
 				const strMatch: string = Array.isArray(match) ? match[0] : match;
 
-				// Check if anything was typed.
-				// If not, remove the prefix.
-				const content = line.slice(strMatch.length).trim();
+				// Remove the prefix only if the entire line has no content after it.
+				const content = currentLine.value.slice(strMatch.length).trim();
 				if (content === '') {
-					const line = this.getLine(lineStartingIndex);
-					this.removeAt(lineStartingIndex, line.value.length);
-					this.textarea.setSelectionRange(line.start, line.start);
+					this.removeAt(currentLine.start, currentLine.value.length);
+					this.textarea.setSelectionRange(currentLine.start, currentLine.start);
 					this.update();
 					return;
 				}
@@ -264,7 +255,7 @@ export class InputEnhancer {
 		);
 		for (
 			lineEndingIndex = index;
-			lineEndingIndex < this.textarea.value.length - 1 &&
+			lineEndingIndex < this.textarea.value.length &&
 			this.textarea.value.at(lineEndingIndex) !== '\n';
 			lineEndingIndex++
 		);
